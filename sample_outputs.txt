@@ -1,0 +1,63 @@
+$ python demo.py
+=== Example 1: S -> 0S1 | eps
+grammar size |G| = 5
+  input ''       -> ACCEPT
+  input '01'     -> ACCEPT
+  input '0011'   -> ACCEPT
+  input '011'    -> REJECT
+
+=== Example 2: left recursion, E -> E+a | a
+grammar size |G| = 6
+  input 'a'      -> ACCEPT
+  input 'a+a'    -> ACCEPT
+  input 'a+a+a'  -> ACCEPT
+  input 'a+'     -> REJECT
+  input '+a'     -> REJECT
+
+=== Example 3: ambiguity, S -> S S | a
+grammar size |G| = 5
+  input 'a'      -> ACCEPT
+  input 'aaa'    -> ACCEPT
+  input 'ab'     -> REJECT
+  input ''       -> REJECT
+
+=== Chart of Example 1 on input '01' (plain Earley)
+S0
+    S -> . 0 S 1, 0
+    S -> ., 0
+S1   (after reading '0')
+    S -> 0 . S 1, 0
+    S -> . 0 S 1, 1
+    S -> ., 1
+    S -> 0 S . 1, 0
+S2   (after reading '1')
+    S -> 0 S 1 ., 0
+
+$ python earley_fast.py
+'a'      -> ACCEPT   (6 items)
+'a+a'    -> ACCEPT   (10 items)
+'a+a+a'  -> ACCEPT   (14 items)
+'a+'     -> REJECT   (7 items)
+'+a'     -> REJECT   (3 items)
+
+$ python -m unittest discover tests -v
+test_all_cases (test_earley.TestEarley.test_all_cases) ... ok
+test_grammar_size (test_earley.TestEarley.test_grammar_size) ... ok
+test_nullable (test_earley.TestEarley.test_nullable) ... ok
+test_agrees_with_plain_earley_on_random_strings (test_earley_fast.TestEarleyFast.test_agrees_with_plain_earley_on_random_strings)
+Differential test: both recognizers must give the same answer. ... ok
+test_known_cases (test_earley_fast.TestEarleyFast.test_known_cases)
+Same accept / reject lists as the plain recognizer. ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.053s
+
+OK
+
+$ python bench.py
+input length N = 25
+ rules m    |G|  Earley (s)  EarleyFast (s)  speed-up
+      10     45       0.003           0.002      2.0x
+      50    205       0.060           0.004     14.2x
+     100    405       0.228           0.009     26.5x
+     200    805       0.996           0.023     43.3x
